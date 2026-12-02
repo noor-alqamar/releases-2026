@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>جديد المسلسلات والأفلام 2026</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#140a30">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#140a30">
 <style>
 *{box-sizing:border-box}.tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}body{margin:0;background:radial-gradient(circle at 80% 0,#2a1760,#140a30 60%);color:#f1ecff;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;min-height:100vh}
 header{padding:16px 14px 6px;position:sticky;top:0;background:#140a30ee;backdrop-filter:blur(8px);z-index:5}
@@ -36,37 +36,29 @@ const ls={g:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retu
 const today=new Date();const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
 const TODAY=iso(today);
-let S={tab:(location.hash.slice(1)||'new'),lang:'all',eps:[],arSeries:[],arFilms:[],films:[],fav:ls.g('fav',{}),seen:ls.g('seen',{}),err:[]};
+let S={tab:(location.hash.slice(1)||'new'),lang:'all',eps:[],arSeries:[],arFilms:[],lib:[],libN:60,libY:'all',libSort:'new',films:[],fav:ls.g('fav',{}),seen:ls.g('seen',{}),err:[]};
 const LANGS={all:'الكل',Arabic:'عربي',English:'English',Turkish:'تركي',Korean:'كوري'};
-const TABS={new:'🆕 حلقات جديدة',soon:'⏳ قريباً',ar:'🇪🇬 عربي ومصري',films:'🎬 أفلام',fav:'⭐ متابعتي'};
+const TABS={new:'🆕 حلقات جديدة',soon:'⏳ قريباً',lib:'📚 المكتبة',ar:'🇪🇬 عربي ومصري',films:'🎬 أفلام',fav:'⭐ متابعتي'};
 function tabs(){$('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<div class="tab ${S.tab==k?'on':''}" data-t="${k}">${v}</div>`).join('')+'<div class="tab" id="bell">🔔</div>';
-$('#chips').innerHTML=(S.tab=='new'||S.tab=='soon')?Object.entries(LANGS).map(([k,v])=>`<div class="chip ${S.lang==k?'on':''}" data-l="${k}">${v}</div>`).join('')+`<div class="chip ${S.only26?'on':''}" data-l="26">مسلسلات 2026 فقط</div>`:'';}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){S.tab=t.dataset.t;render();return}
+$('#chips').innerHTML=(S.tab=='new'||S.tab=='soon')?Object.entries(LANGS).map(([k,v])=>`<div class="chip ${S.lang==k?'on':''}" data-l="${k}">${v}</div>`).join('')+`<div class="chip ${S.only26?'on':''}" data-l="26">مسلسلات 2026 فقط</div>`:S.tab=='lib'?Object.entries(LANGS).map(([k,v])=>`<div class="chip ${S.lang==k?'on':''}" data-l="${k}">${v}</div>`).join('')+['all','2026','2025','2027'].map(y=>`<div class="chip ${S.libY==y?'on':''}" data-y="${y}">${y=='all'?'كل السنين':y}</div>`).join('')+`<div class="chip ${S.libSort=='rate'?'on':''}" data-o="1">⭐ الأعلى تقييماً</div>`:'';}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){S.tab=t.dataset.t;S.libN=60;$('#q').value='';render();return}
+const y=e.target.closest('[data-y]');if(y){S.libY=y.dataset.y;S.libN=60;render();return}
+if(e.target.closest('[data-o]')){S.libSort=S.libSort=='rate'?'new':'rate';S.libN=60;render();return}
+if(e.target.id=='more'){S.libN+=60;render();return}
 const l=e.target.closest('[data-l]');if(l){if(l.dataset.l=='26')S.only26=!S.only26;else S.lang=l.dataset.l;render();return}
 const st=e.target.closest('[data-f]');if(st){const id=st.dataset.f;if(S.fav[id])delete S.fav[id];else S.fav[id]=st.dataset.n;ls.s('fav',S.fav);render();e.preventDefault();return}
 if(e.target.id=='bell'){Notification.requestPermission().then(p=>alert(p=='granted'?'تمام. هتجيلك إشعارات لما تفتح التطبيق وفي حلقة جديدة من مسلسلاتك المتابعة.':'الإشعارات مقفولة من إعدادات المتصفح.'))}});
 $('#q').addEventListener('input',e=>{clearTimeout(S.qt);S.qt=setTimeout(search,400)});
-async function j(u,opt){const r=await fetch(u,opt);if(!r.ok)throw new Error(r.status);return r.json()}
+async function j(u,opt){for(let k=0;k<4;k++){const r=await fetch(u,opt);if(r.status==429){await new Promise(z=>setTimeout(z,1500*(k+1)));continue}if(!r.ok)throw new Error(r.status);return r.json()}throw new Error(429)}
 async function pool(items,n,fn){const out=[];let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<items.length){const k=i++;try{out[k]=await fn(items[k])}catch(e){S.err.push('tvmaze')}}}));return out}
 async function loadEps(){const cache=ls.g('eps',{});const days=[];for(let i=-6;i<=14;i++)days.push(addD(i));
-await pool(days,4,async d=>{const c=cache[d];if(c&&(Date.now()-c.t<(d<TODAY?86400e3*3:3600e3)))return;
+await pool(days,3,async d=>{const c=cache[d];if(c&&(Date.now()-c.t<(d<TODAY?86400e3*3:3600e3)))return;
 const a=await j(`${TV}/schedule/web?date=${d}`);cache[d]={t:Date.now(),e:a.map(x=>{const s=x._embedded&&x._embedded.show||{};return{id:s.id,n:s.name,l:s.language,p:s.premiered,i:s.image&&s.image.medium,g:(s.genres||[]).slice(0,2),ep:x.name,s:x.season,k:x.number,d:x.airdate,u:s.url,w:(s.webChannel&&s.webChannel.name)||''}})}});
 for(const d of Object.keys(cache))if(!days.includes(d))delete cache[d];ls.s('eps',cache);
 S.eps=Object.values(cache).flatMap(x=>x.e);}
-async function loadAr(){try{const q=`SELECT ?f ?fLabel ?d ?p WHERE {VALUES ?c {wd:Q79 wd:Q851 wd:Q858 wd:Q817 wd:Q810 wd:Q822 wd:Q1016 wd:Q1028 wd:Q43} ?f wdt:P31/wdt:P279* wd:Q5398426; wdt:P495 ?c. ?f wdt:P580|wdt:P571|wdt:P577 ?d. FILTER(?d>="2026-01-01T00:00:00Z"^^xsd:dateTime && ?d<"2028-01-01T00:00:00Z"^^xsd:dateTime) OPTIONAL{?f wdt:P18|wdt:P3383 ?p} SERVICE wikibase:label {bd:serviceParam wikibase:language "ar,en".}}`;
-const r=await j(WD+'?format=json&query='+encodeURIComponent(q));S.arSeries=dedupe(r.results.bindings);ls.s('arS',S.arSeries)}catch(e){S.arSeries=ls.g('arS',[]);S.err.push('wikidata-series')}
-try{const q=`SELECT ?f ?fLabel ?d ?p WHERE {?f wdt:P31 wd:Q11424; wdt:P495 ?c; wdt:P577 ?d. VALUES ?c {wd:Q79 wd:Q851 wd:Q858 wd:Q817 wd:Q810 wd:Q822 wd:Q1016 wd:Q1028 wd:Q43} FILTER(?d>="2026-01-01T00:00:00Z"^^xsd:dateTime && ?d<"2028-01-01T00:00:00Z"^^xsd:dateTime) OPTIONAL{?f wdt:P3383 ?p} SERVICE wikibase:label {bd:serviceParam wikibase:language "ar,en".}}`;
-const r=await j(WD+'?format=json&query='+encodeURIComponent(q));S.arFilms=dedupe(r.results.bindings);ls.s('arF',S.arFilms)}catch(e){S.arFilms=ls.g('arF',[]);S.err.push('wikidata-films')}}
-function dedupe(b){const m={};for(const r of b){const q=r.f.value.split('/').pop(),t=r.fLabel.value;if(/^Q\d+$/.test(t))continue;const d=r.d.value.slice(0,10);const x=m[q]||(m[q]={q,t,d,p:r.p&&r.p.value});if(d<x.d)x.d=d;if(!x.p&&r.p)x.p=r.p.value}
-return Object.values(m).sort((a,b)=>a.d<b.d?1:-1)}
-async function loadFilms(){let base=[];try{base=await j('films.json')}catch{}
-S.films=base;render();
-try{const q=`SELECT ?f ?fLabel ?d ?sl WHERE {?f wdt:P31 wd:Q11424; p:P577 ?st. ?st ps:P577 ?d; psv:P577 ?v. ?v wikibase:timePrecision "11"^^xsd:integer . ?f wikibase:sitelinks ?sl. FILTER(?sl>=10 && ?d>="2026-01-01T00:00:00Z"^^xsd:dateTime && ?d<"2027-01-01T00:00:00Z"^^xsd:dateTime) SERVICE wikibase:label {bd:serviceParam wikibase:language "ar,en".}} ORDER BY DESC(?sl) LIMIT 800`;
-const c=ls.g('filmsLive',null);if(c&&Date.now()-c.t<6*3600e3){S.films=c.v;return}
-const ctl=new AbortController();setTimeout(()=>ctl.abort(),40000);
-const r=await j(WD+'?format=json&query='+encodeURIComponent(q),{signal:ctl.signal});const m={};
-for(const x of r.results.bindings){const q=x.f.value.split('/').pop();if(q=='Q23781155'||/^Q\d+$/.test(x.fLabel.value))continue;const d=x.d.value.slice(0,10);const y=m[q]||(m[q]={q,t:x.fLabel.value,d,s:+x.sl.value});if(d<y.d)y.d=d}
-const v=Object.values(m).sort((a,b)=>b.s-a.s);if(v.length>50){S.films=v;ls.s('filmsLive',{t:Date.now(),v})}}catch(e){}}
+async function loadAr(){try{const r=await j('arab.json');S.arSeries=r.s;S.arFilms=r.f}catch(e){S.err.push('arab-data')}}
+async function loadLib(){try{S.lib=(await j('lib.json')).map(a=>({id:a[0],n:a[1],l:a[2],p:a[3],i:a[4]?'https://static.tvmaze.com/uploads/images/medium_portrait/'+a[4]:'',g:a[5],r:a[6],c:a[7],w:a[8],st:a[9],u:'https://www.tvmaze.com/shows/'+a[0]}))}catch(e){S.err.push('library')}}
+async function loadFilms(){try{S.films=await j('films.json')}catch{}}
 function groupShows(eps){const m={};for(const e of eps){if(!e.id)continue;const x=m[e.id]||(m[e.id]={...e,list:[]});x.list.push(e)}
 return Object.values(m)}
 function card(x,badge,meta,link,id,name){return `<a class="card" href="${link||'#'}" ${link?'target=_blank rel=noopener':''}>${badge?`<span class="new">${badge}</span>`:''}${id?`<span class="star ${S.fav[id]?'on':''}" data-f="${id}" data-n="${(name||'').replace(/"/g,'')}">${S.fav[id]?'★':'☆'}</span>`:''}${x.i?`<img loading=lazy src="${x.i}" alt="">`:`<div class="ph">🎬</div>`}<div class="b"><div class="t">${x.n}</div><div class="m">${meta}</div></div></a>`}
@@ -79,9 +71,13 @@ h+=`<div class="day">${d==TODAY?'النهاردة · ':''}${fmt(d)}</div><div cl
 function render(){tabs();const q=$('#q').value.trim();if(q&&S.tab!='search'){}let h='';const M=$('#main');
 if(S.tab=='new')h=showDays(S.eps.filter(e=>e.d<=TODAY),true);
 else if(S.tab=='soon')h=showDays(S.eps.filter(e=>e.d>TODAY),false);
-else if(S.tab=='ar'){const row=(x,t)=>`<a class="card" href="https://www.wikidata.org/wiki/${x.q}" target=_blank rel=noopener>${x.p?`<img loading=lazy src="${x.p.replace('http://','https://')}?width=300" alt="">`:'<div class="ph">🎬</div>'}<div class="b"><div class="t">${x.t}</div><div class="m">${x.d>TODAY?'⏳ ':''}${fmt(x.d)}</div></div></a>`;
-h=`<div class="day">مسلسلات عربية وخليجية 2026</div><div class="grid">${S.arSeries.map(x=>row(x)).join('')||'<p class=note>تحميل…</p>'}</div><div class="day">أفلام عربية ومصرية 2026</div><div class="grid">${S.arFilms.map(x=>row(x)).join('')||'<p class=note>تحميل…</p>'}</div>
-<p class="note">ملحوظة: بيانات المسلسلات العربية من ويكيداتا (قاعدة بيانات مفتوحة يحدّثها الناس)، فممكن تكون ناقصة. ومواعيد الحلقات اليومية للعربي موجودة بس لما تتسجل في TVmaze (تبويب «حلقات جديدة» وفلتر عربي).</p>`}
+else if(S.tab=='lib'){const qq=$('#q').value.trim().toLowerCase();let L=S.lib.filter(x=>(S.lang=='all'||x.l==S.lang)&&(S.libY=='all'||(x.p||'').startsWith(S.libY))&&(!qq||x.n.toLowerCase().includes(qq)));
+if(S.libSort=='rate')L=L.slice().sort((a,b)=>b.r-a.r);else L=L.filter(x=>(x.p||'')<=TODAY).concat(L.filter(x=>(x.p||'')>TODAY).reverse());const tot=L.length;
+h=`<div class="note">${tot.toLocaleString('ar-EG')} مسلسل في المكتبة${S.lib.length?'':' (بيتحمل…)'}</div><div class="grid">`+L.slice(0,S.libN).map(x=>card(x,x.p&&x.p>TODAY?'قريباً':'',`${x.p||''}${x.r?' · ⭐'+x.r:''}<br>${x.l||''}${x.w?' · '+x.w:''}`,x.u,x.id,x.n)).join('')+'</div>'+(tot>S.libN?'<p style="text-align:center"><span class="tab on" id="more">عرض المزيد</span></p>':'')}
+else if(S.tab=='ar'){const qq=$('#q').value.trim().toLowerCase();const row=(x,t)=>`<a class="card" href="https://www.wikidata.org/wiki/${x.q}" target=_blank rel=noopener>${x.p?`<img loading=lazy src="${x.p}?width=300" alt="">`:'<div class="ph">🎬</div>'}<div class="b"><div class="t">${x.t}</div><div class="m">${x.d>TODAY?'⏳ ':''}${fmt(x.d)}${x.c?'<br>'+x.c:''}</div></div></a>`;
+const tv=S.lib.filter(x=>x.l=='Arabic'&&(x.p||'')>='2025'&&(!qq||x.n.toLowerCase().includes(qq))),f=a=>a.filter(x=>!qq||x.t.toLowerCase().includes(qq));
+h=`<div class="day">مسلسلات عربية (${tv.length})</div><div class="grid">${tv.map(x=>card(x,x.p>TODAY?'قريباً':'',`${x.p}<br>${x.w||''}${x.c?' · '+x.c:''}`,x.u,x.id,x.n)).join('')||'<p class=note>تحميل…</p>'}</div><div class="day">مسلسلات من ويكيداتا (${f(S.arSeries).length})</div><div class="grid">${f(S.arSeries).map(x=>row(x)).join('')}</div><div class="day">أفلام عربية ومصرية (${f(S.arFilms).length})</div><div class="grid">${f(S.arFilms).map(x=>row(x)).join('')}</div>
+<p class="note">المسلسلات العربية من TVmaze، والأفلام من ويكيداتا (بيانات مفتوحة، ممكن تكون ناقصة). لقطة محفوظة بتاريخ ٢ ديسمبر ٢٠٢٦.</p>`}
 else if(S.tab=='films'){const up=S.films.filter(f=>f.d>=TODAY).sort((a,b)=>a.d<b.d?-1:1),rel=S.films.filter(f=>f.d<TODAY).sort((a,b)=>a.d<b.d?1:-1);
 const r=f=>`<a class="card" href="https://www.wikidata.org/wiki/${f.q}" target=_blank rel=noopener><div class="ph">🎬</div><div class="b"><div class="t">${f.t}</div><div class="m">${fmt(f.d)}</div></div></a>`;
 h=`<div class="day">قريباً</div><div class="grid">${up.map(r).join('')}</div><div class="day">نزلت في 2026</div><div class="grid">${rel.map(r).join('')}</div><p class="note">أفلام عالمية مشهورة (أول تاريخ عرض مسجل). المصدر ويكيداتا وقد تختلف التواريخ حسب البلد.</p>`}
@@ -92,9 +88,9 @@ const g=$('#favs');if(!g)return;g.innerHTML=out.filter(Boolean).map(s=>{const n=
 const ep=n||p;return card({n:s.name,i:s.image&&s.image.medium},n?'قريباً':'',ep?`${n?'الجاية':'آخر حلقة'}: ${epLabel({s:ep.season,k:ep.number,ep:ep.name})}<br>${ep.airdate}`:'مفيش حلقات جايّة معروفة',s.url,s.id,s.name)}).join('');
 const notes=[];for(const s of out.filter(Boolean)){const p=s._embedded&&s._embedded.previousepisode;if(p){const k=s.id+':'+p.id;if(S.seen[s.id]&&S.seen[s.id]!=p.id&&p.airdate>=addD(-2))notes.push(s.name);S.seen[s.id]=p.id}}ls.s('seen',S.seen);
 if(notes.length&&window.Notification&&Notification.permission=='granted')new Notification('حلقة جديدة',{body:notes.join('، ')})}
-async function search(){const q=$('#q').value.trim();if(!q){render();return}
+async function search(){const q=$('#q').value.trim();if(S.tab=='lib'||S.tab=='ar'){S.libN=60;render();return}if(!q){render();return}
 try{const r=await j(`${TV}/search/shows?q=${encodeURIComponent(q)}`);$('#tabs').querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
 $('#main').innerHTML=`<div class="grid">`+r.map(x=>x.show).map(s=>card({n:s.name,i:s.image&&s.image.medium},'',`${s.premiered||''} · ${s.language||''}<br>${s.status||''}`,s.url,s.id,s.name)).join('')+'</div>'}catch{$('#main').innerHTML='<div class="err">البحث مش شغال دلوقتي.</div>'}}
 (async()=>{tabs();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-loadFilms();await Promise.all([loadEps(),loadAr()]).catch(()=>{});$('#upd').textContent='آخر تحديث: '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+' · '+fmt(TODAY);render()})();
+loadFilms();loadLib().then(render);loadAr().then(render);await Promise.all([loadEps()]).catch(()=>{});$('#upd').textContent='آخر تحديث: '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+' · '+fmt(TODAY);render()})();
 </script></body></html>
