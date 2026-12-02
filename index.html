@@ -24,6 +24,18 @@ main{padding:8px 14px 80px}
 a{color:#c4b0ff;text-decoration:none}.note{color:#b9a8ee;font-size:12px;margin:8px 0;line-height:1.6}
 .err{background:#4b1d3a;padding:8px;border-radius:8px;font-size:12px;margin:6px 0}
 #bell{float:left;font-size:12px;padding:5px 10px}
+.dt{position:fixed;inset:0;background:#140a30;z-index:20;overflow-y:auto;padding:0 14px 60px}
+.dt .top{position:sticky;top:0;background:#140a30f2;padding:10px 0;display:flex;gap:8px;align-items:center;z-index:2}
+.dt .back{border:1px solid #4b3a8a;background:#22134f;color:#fff;padding:8px 14px;border-radius:20px;font-size:14px;cursor:pointer}
+.dt .hd{display:flex;gap:12px;margin:8px 0}.dt .hd img{width:110px;border-radius:10px;align-self:flex-start}
+.dt h2{margin:0 0 6px;font-size:18px}.dt .sum{font-size:13px;line-height:1.7;color:#d9cfff}
+.btn{display:inline-block;background:#8b5cf6;color:#fff!important;padding:8px 14px;border-radius:12px;font-size:13px;margin:4px 0 0 6px}.btn.o{background:#22134f;border:1px solid #4b3a8a}
+.sea{margin:10px 0;background:#1d1146;border:1px solid #35236f;border-radius:12px;overflow:hidden}
+.sea>.sh{padding:12px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between}
+.sea .eps{display:none}.sea.on .eps{display:block}
+.ep{border-top:1px solid #35236f;padding:10px 12px}.ep .et{cursor:pointer;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.ep .et small{color:#b9a8ee;white-space:nowrap}.ep .ed{display:none;margin-top:8px}.ep.on .ed{display:block;margin-top:8px}
+.ep .ed img{width:100%;border-radius:8px;margin-bottom:6px}.ep .ed p{font-size:12.5px;line-height:1.7;color:#d9cfff;margin:4px 0}
 </style></head><body>
 <header><h1>🌙 جديد المسلسلات والأفلام 2026<small id="upd">جاري التحديث…</small></h1>
 <div class="tabs" id="tabs"></div><input id="q" placeholder="ابحث عن مسلسل…">
@@ -36,7 +48,7 @@ const ls={g:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retu
 const today=new Date();const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
 const TODAY=iso(today);
-let S={tab:(location.hash.slice(1)||'new'),lang:'all',eps:[],arSeries:[],arFilms:[],lib:[],libN:60,libY:'2026',libSort:'new',films:[],fav:ls.g('fav',{}),seen:ls.g('seen',{}),err:[]};
+let S={tab:(/^#show/.test(location.hash)?'new':location.hash.slice(1)||'new'),lang:'all',eps:[],arSeries:[],arFilms:[],lib:[],libN:60,libY:'2026',libSort:'new',films:[],fav:ls.g('fav',{}),seen:ls.g('seen',{}),err:[]};
 const LANGS={all:'الكل',Arabic:'عربي',English:'English',Turkish:'تركي',Korean:'كوري'};
 const TABS={new:'🆕 حلقات جديدة',soon:'⏳ قريباً',lib:'📚 المكتبة',ar:'🇪🇬 عربي ومصري',films:'🎬 أفلام',fav:'⭐ متابعتي'};
 function tabs(){$('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<div class="tab ${S.tab==k?'on':''}" data-t="${k}">${v}</div>`).join('')+'<div class="tab" id="bell">🔔</div>';
@@ -61,7 +73,7 @@ async function loadLib(){try{S.lib=(await j('lib.json')).map(a=>({id:a[0],n:a[1]
 async function loadFilms(){try{S.films=await j('films.json')}catch{}}
 function groupShows(eps){const m={};for(const e of eps){if(!e.id)continue;const x=m[e.id]||(m[e.id]={...e,list:[]});x.list.push(e)}
 return Object.values(m)}
-function card(x,badge,meta,link,id,name){return `<a class="card" href="${link||'#'}" ${link?'target=_blank rel=noopener':''}>${badge?`<span class="new">${badge}</span>`:''}${id?`<span class="star ${S.fav[id]?'on':''}" data-f="${id}" data-n="${(name||'').replace(/"/g,'')}">${S.fav[id]?'★':'☆'}</span>`:''}${x.i?`<img loading=lazy src="${x.i}" alt="">`:`<div class="ph">🎬</div>`}<div class="b"><div class="t">${x.n}</div><div class="m">${meta}</div></div></a>`}
+function card(x,badge,meta,link,id,name){return `<a class="card" ${id?`data-s="${id}" href="#"`:`href="${link||'#'}" ${link?'target=_blank rel=noopener':''}`}>${badge?`<span class="new">${badge}</span>`:''}${id?`<span class="star ${S.fav[id]?'on':''}" data-f="${id}" data-n="${(name||'').replace(/"/g,'')}">${S.fav[id]?'★':'☆'}</span>`:''}${x.i?`<img loading=lazy src="${x.i}" alt="">`:`<div class="ph">🎬</div>`}<div class="b"><div class="t">${x.n}</div><div class="m">${meta}</div></div></a>`}
 function ok(s){if(S.lang!='all'&&s.l!=S.lang)return false;if(S.only26&&!(s.p&&s.p>='2026'))return false;return true}
 const fmt=d=>new Date(d+'T12:00').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
 function epLabel(e){return (e.s?`م${e.s} `:'')+(e.k?`ح${e.k}`:e.ep||'')}
@@ -91,6 +103,28 @@ if(notes.length&&window.Notification&&Notification.permission=='granted')new Not
 async function search(){const q=$('#q').value.trim();if(S.tab=='lib'||S.tab=='ar'){S.libN=60;render();return}if(!q){render();return}
 try{const r=await j(`${TV}/search/shows?q=${encodeURIComponent(q)}`);$('#tabs').querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
 $('#main').innerHTML=`<div class="grid">`+r.map(x=>x.show).map(s=>card({n:s.name,i:s.image&&s.image.medium},'',`${s.premiered||''} · ${s.language||''}<br>${s.status||''}`,s.url,s.id,s.name)).join('')+'</div>'}catch{$('#main').innerHTML='<div class="err">البحث مش شغال دلوقتي.</div>'}}
-(async()=>{tabs();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const plat=s=>{const w=s.webChannel||s.network||{};const o=s.officialSite||w.officialSite||'';const nm=w.name||'';
+if(/netflix/i.test(nm)&&!/\/title\//.test(o))return{u:'https://www.netflix.com/search?q='+encodeURIComponent(s.name),n:'Netflix'};return o?{u:o,n:nm||'الموقع الرسمي'}:null};
+async function openShow(id){let D=$('#dt');if(!D){D=document.createElement('div');D.id='dt';D.className='dt';document.body.appendChild(D)}
+D.innerHTML='<div class="top"><span class="back" id="dback">→ رجوع</span></div><p class="note">جاري التحميل…</p>';document.body.style.overflow='hidden';
+if(location.hash!='#show'+id)history.pushState({show:id},'','#show'+id);
+let s;try{s=await j(`${TV}/shows/${id}?embed[]=episodes&embed[]=seasons`)}catch(e){D.innerHTML='<div class="top"><span class="back" id="dback">→ رجوع</span></div><div class="err">مقدرتش أحمّل المسلسل دلوقتي ('+e.message+'). جرّب تاني بعد شوية.</div>';return}
+const eps=(s._embedded&&s._embedded.episodes)||[],P=plat(s);const by={};eps.forEach(e=>(by[e.season]=by[e.season]||[]).push(e));
+const keys=Object.keys(by).map(Number).sort((a,b)=>a-b);const open=keys[keys.length-1];
+const pb=P?`<a class="btn" href="${esc(P.u)}" target=_blank rel=noopener>▶ افتح على ${esc(P.n)}</a>`:'';
+let h=`<div class="top"><span class="back" id="dback">→ رجوع</span></div><div class="hd">${s.image?`<img src="${esc(s.image.medium)}" alt="">`:''}<div><h2>${esc(s.name)}</h2><div class="note">${esc(s.premiered||'')} · ${esc(s.language||'')}${s.status?' · '+esc(s.status):''}${(s.genres||[]).length?'<br>'+esc(s.genres.join('، ')):''}${s.rating&&s.rating.average?'<br>⭐ '+s.rating.average:''}<br>${eps.length} حلقة · ${keys.length} موسم</div><a class="btn o" href="${esc(s.url)}" target=_blank rel=noopener>TVmaze</a>${pb}</div></div><div class="sum">${(s.summary||'').replace(/<(?!\/?(p|b|i)>)[^>]*>/g,'')}</div>`;
+if(!keys.length)h+='<p class="note">مفيش حلقات مسجلة للمسلسل ده لسه.</p>';
+for(const k of keys){h+=`<div class="sea ${k==open?'on':''}"><div class="sh" data-sea="1"><span>الموسم ${k}</span><span>${by[k].length} حلقة ▾</span></div><div class="eps">`+by[k].map(e=>`<div class="ep"><div class="et" data-ep="1"><span>${e.number!=null?'ح'+e.number+' · ':'خاصة · '}${esc(e.name)}</span><small>${esc(e.airdate||'')}</small></div><div class="ed">${e.image?`<img loading=lazy src="${esc(e.image.medium)}" alt="">`:''}${e.runtime?`<p>⏱ ${e.runtime} دقيقة</p>`:''}${e.summary?`<p>${e.summary.replace(/<[^>]*>/g,'')}</p>`:'<p>مفيش ملخص للحلقة دي.</p>'}<a class="btn" href="${esc(e.url)}" target=_blank rel=noopener>صفحة الحلقة (TVmaze)</a>${pb.replace('▶ افتح على','▶ شاهدها على')}</div></div>`).join('')+'</div></div>'}
+D.innerHTML=h}
+function closeShow(){const D=$('#dt');if(D)D.remove();document.body.style.overflow=''}
+window.addEventListener('popstate',()=>{if(!/^#show/.test(location.hash))closeShow()});
+document.addEventListener('click',e=>{const t=e.target;if(t.closest('[data-f]'))return;
+const c=t.closest('[data-s]');if(c){e.preventDefault();e.stopImmediatePropagation();openShow(c.dataset.s);return}
+if(t.closest('#dback')){if(history.state&&history.state.show)history.back();else closeShow();return}
+const sh=t.closest('[data-sea]');if(sh){sh.parentNode.classList.toggle('on');return}
+const et=t.closest('[data-ep]');if(et){et.parentNode.classList.toggle('on')}},true);
+(async()=>{tabs();render();if(/^#show(\d+)/.test(location.hash))openShow(location.hash.slice(5));if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 loadFilms();loadLib().then(render);loadAr().then(render);await Promise.all([loadEps()]).catch(()=>{});$('#upd').textContent='آخر تحديث: '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+' · '+fmt(TODAY);render()})();
 </script></body></html>
